@@ -30,7 +30,7 @@ Thank you for taking the time to improve VidBee. These notes keep the project ma
 ## Project Structure
 
 ```text
-src/
+apps/desktop/src/
 |-- main/            # Electron main process, IPC services, configuration
 |-- preload/         # Context bridge and preload helpers
 `-- renderer/
@@ -46,25 +46,40 @@ src/
 
 ## Internationalization
 - i18next drives localization with English (`en`) and Simplified Chinese (`zh-CN`) namespaces.
-- Only update strings in `src/renderer/src/locales/en.json`; maintainers handle the other locales.
+- Only update strings in `apps/desktop/src/renderer/src/locales/en.json`; maintainers handle the other locales.
 - Keep copy edits focused and avoid removing translation keys without discussion.
 
 ## Configuration and Storage
 - Persistent settings are stored with `electron-store` and exposed through IPC helpers.
-- User-facing preferences such as download paths and themes live in `src/main/settings.ts` and related services.
+- User-facing preferences such as download paths and themes live in `apps/desktop/src/main/settings.ts` and related services.
 - Logs are recorded with `electron-log` to simplify troubleshooting.
 
 ## Packaging
 - Build production bundles with `pnpm build`.
 - Create platform-specific artifacts with `pnpm build:win`, `pnpm build:mac`, or `pnpm build:linux`.
-- Use `pnpm build:unpack` to generate unpacked directories under `dist/` for manual inspection.
-- Bundle platform binaries of `yt-dlp` and `ffmpeg` under `resources/` (or set `YTDLP_PATH`/`FFMPEG_PATH`) before packaging so merges and audio extraction work out of the box.
+- Use `pnpm build:unpack` to generate unpacked directories under `apps/desktop/dist/` for manual inspection.
+- Bundle `yt-dlp` under `apps/desktop/resources/` and `ffmpeg/ffprobe` under `apps/desktop/resources/ffmpeg/` before packaging so merges and audio extraction work out of the box.
+
+## Releasing
+
+VidBee publishes stable releases with `pnpm release` and `vX.Y.Z` tags. Installed apps
+automatically follow the stable `latest` channel through the GitHub provider configured in
+`apps/desktop/electron-builder.yml`, which emits `latest*.yml` update metadata.
+
+- The release command runs `pnpm run check` and then `bumpp`, which bumps
+  `apps/desktop/package.json`, commits, tags, and pushes. The tag push triggers
+  `.github/workflows/release.yml`, which builds every platform, publishes the GitHub release,
+  and notifies Cloudflare Pages. Tags containing a prerelease suffix do not trigger this workflow.
+- Before building, CI runs `apps/desktop/scripts/stamp-release.mjs` (see `build.yml`) to stamp
+  the tag's version into `package.json`.
+- A manual `workflow_dispatch` run of the release workflow is a build-only smoke test: it
+  produces artifacts but does **not** publish a release (no tag).
 
 ## Working on Changes
 - Keep each pull request focused on a single problem or feature.
 - Run `pnpm run check` before committing to ensure formatting and linting stay consistent.
 - Write comments and console messages in English only.
-- When updating copy in the app, adjust strings in `src/renderer/src/locales/en.json`; other locale files are handled by maintainers.
+- When updating copy in the app, adjust strings in `apps/desktop/src/renderer/src/locales/en.json`; other locale files are handled by maintainers.
 
 ## Opening Issues
 - Search existing issues to avoid duplicates.
